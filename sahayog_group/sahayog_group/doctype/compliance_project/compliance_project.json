@@ -124,7 +124,7 @@
    "print": 1,
    "read": 1,
    "report": 1,
-   "role": "Compliance Master Admin",
+   "role": "Compliance Master",
    "share": 1,
    "write": 1
   },
@@ -161,7 +161,7 @@
    "select": 1
   },
   {
-   "role": "Compliance Department Head",
+   "role": "Department Head",
    "select": 1
   },
   {

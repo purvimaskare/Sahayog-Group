@@ -261,8 +261,8 @@ def apply_auto_rent_increments():
 		frappe.logger("rent_increment").info(f"Escalation applied for {doc.name}: {old_rent} -> {new_rent}")
 
 
-ADMIN_PORTAL_ROLES = {"System Manager", "Compliance Master Admin", "Compliance Executive", "Compliance User"}
-REVIEWER_ROLES = {"System Manager", "Compliance Master Admin", "Compliance Checker"}
+ADMIN_PORTAL_ROLES = {"System Manager", "Compliance Master", "Compliance Executive", "Compliance User"}
+REVIEWER_ROLES = {"System Manager", "Compliance Master", "Compliance Checker"}
 
 
 def _ensure_role(allowed_roles):

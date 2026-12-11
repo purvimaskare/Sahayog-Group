@@ -41,6 +41,10 @@ OPEN_STATUSES = [
     "Awaiting Authority / Third Party",
     "Blocked / At Risk",
     "Completion Submitted",
+    # An approved exception is time-bound, not closed: it stays open (alerts
+    # keep firing against the revised due date, and once that date passes
+    # check_and_set_overdue flips it to Overdue).
+    "Exception Approved",
 ]
 
 WORKING = ["In Progress", "Application Submitted", "Awaiting Authority / Third Party"]
@@ -50,12 +54,16 @@ ACTIONS = {
     "Submit Application": {"from": ["In Progress"], "to": "Application Submitted", "by": "owner"},
     "Mark Awaiting Authority": {"from": ["Application Submitted"], "to": "Awaiting Authority / Third Party", "by": "owner"},
     "Mark Blocked": {"from": WORKING, "to": "Blocked / At Risk", "by": "owner"},
-    "Resume Work": {"from": ["Blocked / At Risk"], "to": "In Progress", "by": "owner"},
-    "Request Closure": {"from": WORKING, "to": SUBMITTED, "by": "owner"},
+    # Resume is the gateway back to work from Blocked, from an approved
+    # exception (extension period), and from Overdue (incl. expired exceptions).
+    "Resume Work": {"from": ["Blocked / At Risk", "Exception Approved", "Overdue"], "to": "In Progress", "by": "owner"},
+    # Work completed during an approved exception can be sent for closure
+    # directly, without resuming first.
+    "Request Closure": {"from": WORKING + ["Exception Approved"], "to": SUBMITTED, "by": "owner"},
     "Approve": {"from": [SUBMITTED], "to": COMPLETED, "by": "reviewer"},
     "Reject": {"from": [SUBMITTED], "to": SUBMITTED, "by": "reviewer"},
     "Reopen": {"from": [COMPLETED], "to": "In Progress", "by": "manager"},
-    "Request Exception": {"from": WORKING + ["Blocked / At Risk", "Overdue", "Upcoming", "Action Required"], "to": "Exception Requested", "by": "owner"},
+    "Request Exception": {"from": WORKING + ["Blocked / At Risk", "Overdue", "Upcoming", "Action Required", "Exception Approved"], "to": "Exception Requested", "by": "owner"},
     "Approve Exception": {"from": ["Exception Requested"], "to": "Exception Approved", "by": "manager"},
     "Reject Exception": {"from": ["Exception Requested"], "to": "In Progress", "by": "manager"},
 }
@@ -89,23 +97,52 @@ def _get_compliance_rule_and_assignments(compliance_name):
         return None, {}
     rule["validity_end"] = rule.pop("end_date", None)
 
+    # Include doctor-specific details from the Compliance when it is a doctor record.
+    if compliance_name:
+        master = frappe.get_doc(COMPLIANCE_DOCTYPE, compliance_name)
+        if master.get("is_doctor"):
+            rule["doctor_name"] = master.get("doctor_name")
+            rule["agreement_status"] = master.get("agreement_status")
+            rule["reg_validity"] = master.get("reg_validity")
+            rule["medical_council_reg_no"] = master.get("medical_council_reg_no")
+            rule["mci_state_council"] = master.get("mci_state_council")
+            rule["is_mci"] = master.get("is_mci")
+            rule["date_of_joining"] = master.get("date_of_joining")
+            rule["doctor_designation"] = master.get("doctor_designation")
+            rule["association_type"] = master.get("association_type")
+            rule["speciality_department"] = master.get("speciality_department")
+            rule["indemnity_status"] = master.get("indemnity_status")
+            rule["indemnity_amount"] = master.get("indemnity_amount")
+            rule["indemnity_start_date"] = master.get("indemnity_start_date")
+            rule["indemnity_end_date"] = master.get("indemnity_end_date")
+
     assignments = frappe.get_all(
         "Compliance Assignment Item",
         filters={"parent": compliance_name, "parenttype": COMPLIANCE_DOCTYPE},
         fields=["role", "user"],
+        order_by="idx asc",
     )
+    # Assignment Role is a Link to Role doctype (is_compliance roles only).
+    # "Compliance User" is used twice: first row = Responsible Person,
+    # second row = Backup Owner.
     role_map = {
-        "Responsible Person": "responsible_person",
-        "Backup Owner": "backup_owner",
-        "Reviewer": "reviewer",
+        "Compliance Checker": "reviewer",
         "Department Head": "department_head",
-        "Unit Head": "unit_head",
-        "Central Compliance Owner": "central_compliance_owner",
+        "Compliance Facility Head": "unit_head",
+        "Compliance Coordinator": "central_compliance_owner",
     }
     assigned = {}
     for row in assignments:
+        if not row.user:
+            continue
+        if row.role == "Compliance User":
+            if "responsible_person" not in assigned:
+                assigned["responsible_person"] = row.user
+            elif "backup_owner" not in assigned:
+                assigned["backup_owner"] = row.user
+            continue
         field = role_map.get(row.role)
-        if field and row.user:
+        if field:
             assigned[field] = row.user
     return rule, assigned
 
@@ -134,7 +171,7 @@ class ComplianceRequest(Document):
     def validate(self):
         self.set_from_rule()
         self.set_original_due_date()
-        self.set_start_date()
+        self.set_initiation_date()
         self.populate_evidence_rows()
         self.stamp_evidence_uploader()
         self.handle_resubmission()
@@ -192,7 +229,7 @@ class ComplianceRequest(Document):
         if self.due_date and not self.original_due_date:
             self.original_due_date = self.due_date
 
-    def set_start_date(self):
+    def set_initiation_date(self):
         """Stamp the day work actually began (first time the status moves past not-started)."""
         started = (
             "In Progress",
@@ -202,11 +239,8 @@ class ComplianceRequest(Document):
             "Completion Submitted",
             "Closed / Completed",
         )
-        if self.status in started:
-            if not self.start_date:
-                self.start_date = nowdate()
-            if not self.initiation_date:
-                self.initiation_date = nowdate()
+        if self.status in started and not self.initiation_date:
+            self.initiation_date = nowdate()
 
     # ---------- evidence rows ----------
     def populate_evidence_rows(self):
@@ -427,7 +461,7 @@ def run_action(name, action, reason=None, blocker=None, next_action=None, revise
         "manager": [doc.reviewer, doc.department_head, doc.unit_head, "Administrator"],
     }[rule["by"]]
     user_roles = frappe.get_roles()
-    is_admin = "Compliance Master Admin" in user_roles or "System Manager" in user_roles
+    is_admin = "Compliance Master" in user_roles or "System Manager" in user_roles
     if frappe.session.user not in [u for u in allowed if u] and not (is_admin and rule["by"] == "manager"):
         frappe.throw(_("You are not allowed to do '{0}' on this record.").format(action))
 

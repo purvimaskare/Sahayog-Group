@@ -3,14 +3,14 @@
 import frappe
 
 GROUP_ROLES = {
-    "System Manager", "Compliance Master Admin", "Compliance Chairman", "Compliance Executive",
+    "System Manager", "Compliance Master", "Compliance Chairman", "Compliance Executive",
     "Compliance Viewer", "Compliance Coordinator", "Compliance Operations Head", "Compliance Auditor",
 }
 # role -> fields on Compliance / Compliance Request that tie a person to a record
 OWN_FIELDS = {
     "Compliance User": ("responsible_person", "backup_owner"),
     "Compliance Checker": ("reviewer",),
-    "Compliance Department Head": ("department_head",),
+    "Department Head": ("department_head",),
     "Compliance Facility Head": ("unit_head",),
 }
 

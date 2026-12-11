@@ -14,6 +14,8 @@ SUBMITTED = "Completion Submitted"
 OPEN = [
     "Draft", "Upcoming", "Action Required", "In Progress", "Application Submitted",
     "Awaiting Authority / Third Party", "Blocked / At Risk", SUBMITTED, "Overdue",
+    # Time-bound extension is still an open obligation (against revised due date).
+    "Exception Approved",
 ]
 EXTERNAL = ("Application Submitted", "Awaiting Authority / Third Party")
 TIER_WEIGHT = {"Critical": 4, "High": 3, "Medium": 2, "Low": 1}
@@ -22,19 +24,19 @@ TIER_TONE = {"Critical": "red", "High": "amber", "Medium": "blue", "Low": "grey"
 FIELDS = [
     "name", "compliance", "status", "due_date", "risk_tier", "department", "project", "company",
     "responsible_person", "backup_owner", "reviewer", "unit_head", "department_head",
-    "central_compliance_owner", "start_date", "initiation_date", "closed_on", "reviewer_decision",
+    "central_compliance_owner", "initiation_date", "closed_on", "reviewer_decision",
     "rejection_reason", "reason_for_delay", "blocker", "next_action", "next_follow_up_date",
     "application_reference_no",
 ]
 
 # key, label, roles that unlock the view
 VIEWS = [
-    ("master_admin", "Master Administrator", {"Compliance Master Admin"}),
+    ("master_admin", "Master Administrator", {"Compliance Master"}),
     ("leadership", "Chairman / Promoter / CEO", {"Compliance Chairman", "Compliance Executive"}),
     ("chairman_office", "Chairman's Office / CCC / Audit", {"Compliance Viewer", "Compliance Auditor"}),
     ("central", "Central Compliance / Operations", {"Compliance Coordinator", "Compliance Operations Head"}),
     ("unit_head", "Unit Head", {"Compliance Facility Head"}),
-    ("dept_head", "Department Head", {"Compliance Department Head"}),
+    ("dept_head", "Department Head", {"Department Head"}),
     ("project_head", "Project Head", {"Compliance Project Head"}),
     ("responsible", "My Work", {"Compliance User", "Compliance Checker"}),
 ]
@@ -99,7 +101,7 @@ class Ctx:
 
         self.rows = []
         for r in rows:
-            if r.status in ("Superseded / Inactive", "Not Yet Applicable", "Exception Approved"):
+            if r.status in ("Superseded / Inactive", "Not Yet Applicable"):
                 continue
             r.title = self.titles.get(r.compliance) or r.name
             r.days = date_diff(r.due_date, self.today) if r.due_date else None
@@ -209,10 +211,10 @@ def _scorecard(c, title, key="responsible_person", limit=15):
         if base:
             parts.append((30, _pct(len(ontime), len(base))))
         # 20% timely initiation
-        pool = [r for r in rs if r.initiation_date or r.start_date or r.is_overdue]
+        pool = [r for r in rs if r.initiation_date or r.is_overdue]
         if pool:
-            good = [r for r in pool if (r.initiation_date or r.start_date) and
-                    getdate(r.initiation_date or r.start_date) <= getdate(r.due_date)]
+            good = [r for r in pool if r.initiation_date and
+                    getdate(r.initiation_date) <= getdate(r.due_date)]
             parts.append((20, _pct(len(good), len(pool))))
         # 20% overdue / critical risk management (severity weighted)
         if base:
@@ -467,7 +469,7 @@ def _v_responsible(c):
 
 def _v_project_head(c):
     user = c.user
-    admin = user == "Administrator" or "System Manager" in frappe.get_roles(user) or "Compliance Master Admin" in frappe.get_roles(user)
+    admin = user == "Administrator" or "System Manager" in frappe.get_roles(user) or "Compliance Master" in frappe.get_roles(user)
     filters = {} if admin else {"project_head": user}
     projects = frappe.get_all(
         "Compliance Project", filters=filters,
@@ -519,8 +521,8 @@ def _v_master_admin(c):
     assign_dt = frappe.get_meta("Compliance").get_field("assignments").options
     assignments = frappe.get_all(assign_dt, filters={"parenttype": "Compliance"},
                                  fields=["parent", "role", "user"], limit_page_length=100000)
-    has_resp = {a.parent for a in assignments if a.role in ("Responsible Person", "Responsible", "Owner") and a.user}
-    has_rev = {a.parent for a in assignments if a.role in ("Reviewer", "Checker") and a.user}
+    has_resp = {a.parent for a in assignments if a.role in ("Compliance User", "Responsible Person", "Responsible", "Owner") and a.user}
+    has_rev = {a.parent for a in assignments if a.role in ("Compliance Checker", "Reviewer", "Checker") and a.user}
 
     missing = []
     for m in masters:

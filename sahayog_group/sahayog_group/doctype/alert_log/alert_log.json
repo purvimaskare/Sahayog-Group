@@ -94,7 +94,8 @@
    "fieldname": "failure_reason",
    "fieldtype": "Small Text",
    "label": "Failure Reason",
-   "read_only": 1
+   "read_only": 1,
+   "mandatory_depends_on": "eval:doc.delivery_status=='Failed'"
   },
   {
    "fieldname": "ack_section",
@@ -168,7 +169,7 @@
    "print": 1,
    "read": 1,
    "report": 1,
-   "role": "Compliance Master Admin"
+   "role": "Compliance Master"
   },
   {
    "export": 1,
@@ -215,7 +216,7 @@
   },
   {
    "read": 1,
-   "role": "Compliance Department Head"
+   "role": "Department Head"
   },
   {
    "read": 1,

@@ -3,14 +3,14 @@
 import frappe
 
 ROLES = [
-    "Compliance Master Admin",       # Master Administrator
+    "Compliance Master",           # Master Administrator
     "Compliance Chairman",           # Chairman / Promoter
     "Compliance Executive",          # CEO
     "Compliance Viewer",                # CCC Committee and Chairman's Office
     "Compliance Coordinator",      # Central Compliance Owner / Coordinator
     "Compliance Operations Head",    # Central Hospital Management / Operations Head
     "Compliance Facility Head",          # Unit Head / Hospital Head
-    "Compliance Department Head",    # Department Head
+    "Department Head",             # Department Head
     "Compliance User", # Responsible Person / Compliance Owner
     "Compliance Checker",           # Evidence Reviewer / Approver
     "Compliance Auditor",            # Auditor / Read-only Reviewer
@@ -23,11 +23,11 @@ AUTO_ROLES = {
         ("responsible_person", "Compliance User"),
         ("backup_owner", "Compliance User"),
         ("reviewer", "Compliance Checker"),
-        ("department_head", "Compliance Department Head"),
+        ("department_head", "Department Head"),
         ("unit_head", "Compliance Facility Head"),
         ("central_compliance_owner", "Compliance Coordinator"),
     ],
-    "Compliance Department": [("department_head", "Compliance Department Head")],
+    "Compliance Department": [("department_head", "Department Head")],
     "Compliance Project": [("project_head", "Compliance Project Head")],
 }
 

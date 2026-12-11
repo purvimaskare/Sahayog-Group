@@ -1,0 +1,51 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "creation": "2026-12-10 13:30:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "degree",
+  "details",
+  "attachment"
+ ],
+ "fields": [
+  {
+   "fieldname": "degree",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Degree",
+   "options": "Degree\nGraduation\nPost Graduation\nSuper specialisation",
+   "reqd": 1
+  },
+  {
+   "description": "Degree done, e.g. MBBS (Graduation), MS Ortho (Post Graduation), DNB (Super specialisation).",
+   "fieldname": "details",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Details",
+   "reqd": 1
+  },
+  {
+   "description": "Degree certificate / supporting document (optional).",
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "in_list_view": 1,
+   "label": "Attachment"
+  }
+ ],
+ "istable": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-10 15:32:18.438992",
+ "modified_by": "Administrator",
+ "module": "Sahayog Group",
+ "name": "Compliance Doctor Education Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

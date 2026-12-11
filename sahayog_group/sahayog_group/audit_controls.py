@@ -8,7 +8,7 @@ from sahayog_group.sahayog_group.audit import log_event
 
 REQUEST = "Compliance Request"
 # roles allowed to remove an uploaded evidence row (BRD: deletion is restricted and audited)
-MANAGER_ROLES = {"Compliance Master Admin", "Compliance Coordinator", "Compliance Operations Head", "System Manager"}
+MANAGER_ROLES = {"Compliance Master", "Compliance Coordinator", "Compliance Operations Head", "System Manager"}
 
 
 def request_validate(doc, method=None):

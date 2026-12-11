@@ -47,7 +47,7 @@ function setup_invoice_review_actions(frm) {
 	if (["Approved", "Paid"].includes(frm.doc.status)) return;
 
 	const is_reviewer =
-		frappe.user_roles.includes("Compliance Master Admin") ||
+		frappe.user_roles.includes("Compliance Master") ||
 		frappe.user_roles.includes("Compliance Checker") ||
 		frappe.user_roles.includes("System Manager");
 
@@ -91,7 +91,7 @@ function setup_invoice_review_actions(frm) {
 
 function setup_approval_actions(frm) {
 	const user = frappe.session.user;
-	const is_admin = frappe.user_roles.includes("Compliance Master Admin") || frappe.user_roles.includes("System Manager");
+	const is_admin = frappe.user_roles.includes("Compliance Master") || frappe.user_roles.includes("System Manager");
 
 	// Button for Admin to trigger invoice verification and approval/rejection as per BRD
 	if (frm.doc.status === "Invoices Uploaded" && is_admin) {
@@ -128,7 +128,7 @@ function setup_approval_actions(frm) {
 
 function setup_payment_actions(frm) {
 	const is_admin =
-		frappe.user_roles.includes("Compliance Master Admin") ||
+		frappe.user_roles.includes("Compliance Master") ||
 		frappe.user_roles.includes("System Manager") ||
 		frappe.user_roles.includes("Compliance Executive");
 

@@ -3,12 +3,18 @@
  "allow_bulk_edit": 1,
  "allow_rename": 1,
  "autoname": "COMP-.YYYY.-.#####",
- "creation": "2026-12-09 13:27:22.472387",
+ "creation": "2026-12-11 12:09:50.742240",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "details_tab",
   "is_rent",
+  "column_break_gqdj",
+  "is_doctor",
+  "column_break_kxly",
+  "is_vehicle",
+  "column_break_insurance",
+  "is_insurance",
   "compliance_details_section",
   "compliance_name",
   "category",
@@ -63,6 +69,52 @@
   "landlords_section",
   "no_of_owners",
   "landlords",
+  "doctor_details_tab",
+  "doctor_info_section",
+  "doctor_name",
+  "doctor_designation",
+  "speciality_department",
+  "date_of_joining",
+  "association_type",
+  "cb_doctor_1",
+  "medical_council_reg_no",
+  "mci_state_council",
+  "reg_validity",
+  "is_mci",
+  "agreement_status",
+  "section_break_rzds",
+  "doctor_education",
+  "indemnity_section",
+  "indemnity_status",
+  "indemnity_amount",
+  "cb_indemnity_1",
+  "indemnity_start_date",
+  "indemnity_end_date",
+  "vehicle_details_tab",
+  "vehicle_info_section",
+  "vehicle_name",
+  "vehicle_category",
+  "vehicle_registration_no",
+  "speed_limit_device_cert",
+  "cb_vehicle_1",
+  "rc_validity",
+  "vehicle_insurance_validity",
+  "puc_validity",
+  "permit_validity",
+  "tax_receipt_validity",
+  "insurance_details_tab",
+  "insurance_info_section",
+  "insurance_policy_type",
+  "insurer",
+  "insurance_policy_no",
+  "sum_insured",
+  "insurance_premium",
+  "cb_insurance_1",
+  "insurance_start_date",
+  "insurance_end_date",
+  "insurance_location",
+  "insurance_status",
+  "insurance_remarks",
   "schedule_tab",
   "schedule_section",
   "date_of_issue",
@@ -157,21 +209,25 @@
    "options": "Compliance Department"
   },
   {
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
    "fieldname": "issuing_authority",
    "fieldtype": "Data",
-   "label": "Issuing Authority"
+   "label": "Issuing Authority",
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance"
   },
   {
-   "depends_on": "eval:!doc.is_rent",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
    "fieldname": "license_certificate_no",
    "fieldtype": "Data",
-   "label": "License / Certificate No."
+   "label": "License / Certificate No.",
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance"
   },
   {
-   "depends_on": "eval:!doc.is_rent",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
    "fieldname": "custodian",
    "fieldtype": "Link",
    "label": "Custodian (Who Holds Custody)",
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
    "options": "User"
   },
   {
@@ -194,7 +250,7 @@
   },
   {
    "default": "0",
-   "depends_on": "eval:!doc.is_rent",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
    "fieldname": "not_applicable",
    "fieldtype": "Check",
    "label": "Not Applicable"
@@ -220,13 +276,43 @@
    "mandatory_depends_on": "eval:doc.is_project_based == 1",
    "options": "Compliance Project"
   },
-  {
-   "default": "0",
-   "description": "Check if this compliance is for a branch property rent or lease agreement.",
-   "fieldname": "is_rent",
-   "fieldtype": "Check",
-   "label": "Is Rent & Lease"
-  },
+   {
+    "default": "0",
+    "description": "Check if this compliance is for a branch property rent or lease agreement.",
+    "fieldname": "is_rent",
+    "fieldtype": "Check",
+    "hidden": 1,
+    "label": "Is Rent & Lease"
+   },
+   {
+    "default": "0",
+    "description": "Check if this compliance is for a Doctor / Consultant agreement or registration.",
+    "fieldname": "is_doctor",
+    "fieldtype": "Check",
+    "hidden": 1,
+    "label": "Is Doctor / Consultant"
+   },
+   {
+    "default": "0",
+    "description": "Check if this compliance is for a Hospital Vehicle (RC, PUC, Permit, Insurance).",
+    "fieldname": "is_vehicle",
+    "fieldtype": "Check",
+    "hidden": 1,
+    "label": "Is Vehicle"
+   },
+   {
+    "fieldname": "column_break_insurance",
+    "fieldtype": "Column Break",
+    "hidden": 1
+   },
+   {
+    "default": "0",
+    "description": "Check if this compliance is an Insurance Policy (hospital, property, medical, vehicle, etc.).",
+    "fieldname": "is_insurance",
+    "fieldtype": "Check",
+    "hidden": 1,
+    "label": "Is Insurance"
+   },
   {
    "fieldname": "description_section",
    "fieldtype": "Section Break",
@@ -289,6 +375,7 @@
    "fieldname": "agreement_details",
    "fieldtype": "Table",
    "label": "Agreement Details",
+   "mandatory_depends_on": "eval:doc.is_rent==1",
    "options": "Compliance Agreement Item"
   },
   {
@@ -430,7 +517,8 @@
    "description": "Specify total number of co-owners / landlords.",
    "fieldname": "no_of_owners",
    "fieldtype": "Int",
-   "label": "No. of Owners"
+   "label": "No. of Owners",
+   "mandatory_depends_on": "eval:doc.is_rent==1"
   },
   {
    "description": "List of co-owners / landlords, their payment mode, bank accounts, tax treatment, and rent allocation ratio (must total 100%).",
@@ -438,6 +526,242 @@
    "fieldtype": "Table",
    "label": "Landlords",
    "options": "Compliance Landlord Item"
+  },
+  {
+   "depends_on": "eval:doc.is_doctor==1",
+   "fieldname": "doctor_details_tab",
+   "fieldtype": "Tab Break",
+   "label": "Doctor Details"
+  },
+  {
+   "fieldname": "doctor_info_section",
+   "fieldtype": "Section Break",
+   "label": "Doctor / Consultant & Council Registration"
+  },
+  {
+   "fieldname": "doctor_name",
+   "fieldtype": "Data",
+   "label": "Doctor name",
+   "mandatory_depends_on": "eval:doc.is_doctor==1"
+  },
+  {
+   "fieldname": "doctor_designation",
+   "fieldtype": "Link",
+   "label": "Designation",
+   "options": "Designation"
+  },
+  {
+   "fieldname": "speciality_department",
+   "fieldtype": "Data",
+   "label": "Speciality / Department"
+  },
+  {
+   "fieldname": "association_type",
+   "fieldtype": "Select",
+   "label": "Association Type",
+   "options": "\nFull-time\nPart-time\nPart-time with Regular OPD\nVisiting\nOn-call"
+  },
+  {
+   "fieldname": "date_of_joining",
+   "fieldtype": "Date",
+   "label": "Date of Joining"
+  },
+  {
+   "fieldname": "cb_doctor_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Education details of the doctor / consultant, e.g. Graduation - MBBS, Post Graduation - MS (Ortho), Super specialisation - DNB.",
+   "fieldname": "doctor_education",
+   "fieldtype": "Table",
+   "label": "Doctor Education",
+   "options": "Compliance Doctor Education Item"
+  },
+  {
+   "fieldname": "medical_council_reg_no",
+   "fieldtype": "Data",
+   "label": "Registration No."
+  },
+  {
+   "fieldname": "mci_state_council",
+   "fieldtype": "Data",
+   "label": "Council of Registration (MCI / State)"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_mci",
+   "fieldtype": "Check",
+   "label": "MCI"
+  },
+  {
+   "fieldname": "reg_validity",
+   "fieldtype": "Date",
+   "label": "Registration Valid Till"
+  },
+  {
+   "fieldname": "agreement_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Agreement Status",
+   "mandatory_depends_on": "eval:doc.is_doctor==1",
+   "options": "\nActive\nExpired\nInActive"
+  },
+  {
+   "fieldname": "indemnity_section",
+   "fieldtype": "Section Break",
+   "label": "Indemnity Insurance"
+  },
+  {
+   "fieldname": "indemnity_status",
+   "fieldtype": "Select",
+   "label": "Indemnity Insurance Status",
+   "options": "\nSubmitted\nPending\nNot Applicable"
+  },
+  {
+   "fieldname": "indemnity_amount",
+   "fieldtype": "Currency",
+   "label": "Indemnity Amount"
+  },
+  {
+   "fieldname": "cb_indemnity_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "indemnity_start_date",
+   "fieldtype": "Date",
+   "label": "Indemnity Start Date"
+  },
+  {
+   "fieldname": "indemnity_end_date",
+   "fieldtype": "Date",
+   "label": "Indemnity End Date"
+  },
+  {
+   "depends_on": "eval:doc.is_vehicle==1",
+   "fieldname": "vehicle_details_tab",
+   "fieldtype": "Tab Break",
+   "label": "Vehicle Details"
+  },
+  {
+   "fieldname": "vehicle_info_section",
+   "fieldtype": "Section Break",
+   "label": "Vehicle Registration & Statutory Validity"
+  },
+  {
+   "fieldname": "vehicle_name",
+   "fieldtype": "Data",
+   "label": "Vehicle Name"
+  },
+  {
+   "fieldname": "vehicle_category",
+   "fieldtype": "Data",
+   "label": "Category of Vehicle"
+  },
+  {
+   "fieldname": "vehicle_registration_no",
+   "fieldtype": "Data",
+   "label": "Registration No.",
+   "mandatory_depends_on": "eval:doc.is_vehicle==1"
+  },
+  {
+   "fieldname": "speed_limit_device_cert",
+   "fieldtype": "Data",
+   "label": "Speed Limit Device Certificate"
+  },
+  {
+   "fieldname": "cb_vehicle_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "rc_validity",
+   "fieldtype": "Date",
+   "label": "RC Validity"
+  },
+  {
+   "fieldname": "vehicle_insurance_validity",
+   "fieldtype": "Date",
+   "label": "Insurance Validity"
+  },
+  {
+   "fieldname": "puc_validity",
+   "fieldtype": "Date",
+   "label": "PUC Validity"
+  },
+  {
+   "fieldname": "permit_validity",
+   "fieldtype": "Date",
+   "label": "Permit Validity"
+  },
+  {
+   "fieldname": "tax_receipt_validity",
+   "fieldtype": "Date",
+   "label": "Tax Receipt Validity"
+  },
+  {
+   "depends_on": "eval:doc.is_insurance==1",
+   "fieldname": "insurance_details_tab",
+   "fieldtype": "Tab Break",
+   "label": "Insurance Details"
+  },
+  {
+   "fieldname": "insurance_info_section",
+   "fieldtype": "Section Break",
+   "label": "Insurance Policy Details"
+  },
+  {
+   "fieldname": "insurance_policy_type",
+   "fieldtype": "Data",
+   "label": "Policy Type"
+  },
+  {
+   "fieldname": "insurer",
+   "fieldtype": "Data",
+   "label": "Insurer"
+  },
+  {
+   "fieldname": "insurance_policy_no",
+   "fieldtype": "Data",
+   "label": "Policy No."
+  },
+  {
+   "fieldname": "sum_insured",
+   "fieldtype": "Currency",
+   "label": "Sum Insured"
+  },
+  {
+   "fieldname": "insurance_premium",
+   "fieldtype": "Currency",
+   "label": "Premium Amount"
+  },
+  {
+   "fieldname": "cb_insurance_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "insurance_start_date",
+   "fieldtype": "Date",
+   "label": "Policy Start Date"
+  },
+  {
+   "fieldname": "insurance_end_date",
+   "fieldtype": "Date",
+   "label": "Policy End Date"
+  },
+  {
+   "fieldname": "insurance_location",
+   "fieldtype": "Data",
+   "label": "Location / Covered Units"
+  },
+  {
+   "fieldname": "insurance_status",
+   "fieldtype": "Select",
+   "label": "Policy Status",
+   "options": "\nActive\nExpired\nCancelled\nPending"
+  },
+  {
+   "fieldname": "insurance_remarks",
+   "fieldtype": "Small Text",
+   "label": "Insurance Remarks"
   },
   {
    "fieldname": "schedule_tab",
@@ -450,10 +774,11 @@
    "label": "Timeline & Recurrence"
   },
   {
-   "depends_on": "eval:!doc.is_rent",
+   "depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance",
    "fieldname": "date_of_issue",
    "fieldtype": "Date",
-   "label": "Date of Issue"
+   "label": "Date of Issue",
+   "mandatory_depends_on": "eval:!doc.is_rent && !doc.is_doctor && !doc.is_vehicle && !doc.is_insurance"
   },
   {
    "description": "Effective starting date of the compliance obligation or initial licence cycle.",
@@ -601,6 +926,7 @@
    "fieldname": "predecessor",
    "fieldtype": "Link",
    "label": "Predecessor Compliance",
+   "mandatory_depends_on": "eval:doc.is_project_based==1",
    "options": "Compliance"
   },
   {
@@ -653,13 +979,27 @@
    "fieldname": "rent_accounting_overview_html",
    "fieldtype": "HTML",
    "label": "Rent Accounting Overview"
+  },
+   {
+    "fieldname": "column_break_gqdj",
+    "fieldtype": "Column Break",
+    "hidden": 1
+   },
+   {
+    "fieldname": "column_break_kxly",
+    "fieldtype": "Column Break",
+    "hidden": 1
+   },
+  {
+   "fieldname": "section_break_rzds",
+   "fieldtype": "Section Break"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-09 13:33:14.995421",
+ "modified": "2026-12-11 12:25:05.224396",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance",

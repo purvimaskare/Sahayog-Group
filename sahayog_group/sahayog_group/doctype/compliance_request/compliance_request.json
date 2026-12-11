@@ -3,7 +3,7 @@
  "allow_bulk_edit": 1,
  "allow_rename": 1,
  "autoname": "CR-.YYYY.-.####",
- "creation": "2026-10-19 16:42:13.630166",
+ "creation": "2026-12-11 13:38:40.703324",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -17,6 +17,26 @@
   "company",
   "category",
   "risk_tier",
+  "doctor_details_section",
+  "doctor_name",
+  "doctor_designation",
+  "date_of_joining",
+  "association_type",
+  "speciality_department",
+  "cb_doctor_1",
+  "agreement_status",
+  "reg_validity",
+  "is_mci",
+  "medical_council_reg_no",
+  "mci_state_council",
+  "section_break_qyel",
+  "doctor_education",
+  "section_break_xncy",
+  "indemnity_status",
+  "indemnity_amount",
+  "column_break_xgdu",
+  "indemnity_start_date",
+  "indemnity_end_date",
   "applicability_section",
   "applicability_reviewer",
   "cb_applicability",
@@ -35,8 +55,6 @@
   "due_date",
   "original_due_date",
   "validity_end",
-  "expected_authority_date",
-  "start_date",
   "cb_dates_1",
   "due_date_change_reason",
   "initiation_date",
@@ -128,7 +146,114 @@
    "fieldname": "is_active",
    "fieldtype": "Check",
    "label": "Is Active",
+   "mandatory_depends_on": "eval:doc.compliance",
    "permlevel": 2
+  },
+  {
+   "fieldname": "doctor_details_section",
+   "fieldtype": "Section Break",
+   "label": "Doctor Details"
+  },
+  {
+   "fieldname": "doctor_name",
+   "fieldtype": "Data",
+   "label": "Doctor name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "doctor_designation",
+   "fieldtype": "Link",
+   "label": "Designation",
+   "options": "Designation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "date_of_joining",
+   "fieldtype": "Date",
+   "label": "Date of Joining",
+   "read_only": 1
+  },
+  {
+   "fieldname": "association_type",
+   "fieldtype": "Select",
+   "label": "Association Type",
+   "options": "\nFull-time\nPart-time\nPart-time with Regular OPD\nVisiting\nOn-call",
+   "read_only": 1
+  },
+  {
+   "fieldname": "speciality_department",
+   "fieldtype": "Data",
+   "label": "Speciality / Department",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_doctor_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "agreement_status",
+   "fieldtype": "Select",
+   "label": "Agreement Status",
+   "options": "\nActive\nExpired\nInActive",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reg_validity",
+   "fieldtype": "Date",
+   "label": "Registration Valid Till",
+   "read_only": 1
+  },
+  {
+   "fieldname": "medical_council_reg_no",
+   "fieldtype": "Data",
+   "label": "Registration No.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "mci_state_council",
+   "fieldtype": "Data",
+   "label": "Council of Registration (MCI / State)",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_mci",
+   "fieldtype": "Check",
+   "label": "MCI",
+   "read_only": 1
+  },
+  {
+   "description": "Education details of the doctor / consultant, e.g. Graduation - MBBS, Post Graduation - MS (Ortho), Super specialisation - DNB.",
+   "fieldname": "doctor_education",
+   "fieldtype": "Table",
+   "label": "Doctor Education",
+   "options": "Compliance Doctor Education Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "indemnity_status",
+   "fieldtype": "Select",
+   "label": "Indemnity Insurance Status",
+   "options": "\nSubmitted\nPending\nNot Applicable",
+   "read_only": 1
+  },
+  {
+   "fieldname": "indemnity_amount",
+   "fieldtype": "Currency",
+   "label": "Indemnity Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "indemnity_start_date",
+   "fieldtype": "Date",
+   "label": "Indemnity Start Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "indemnity_end_date",
+   "fieldtype": "Date",
+   "label": "Indemnity End Date",
+   "read_only": 1
   },
   {
    "fieldname": "people_section",
@@ -376,12 +501,6 @@
    "permlevel": 2
   },
   {
-   "description": "Expected date for authority to issue final certificate / approval",
-   "fieldname": "expected_authority_date",
-   "fieldtype": "Date",
-   "label": "Expected Authority Decision Date"
-  },
-  {
    "description": "Financial, regulatory or patient-safety consequence if missed",
    "fieldname": "risk_consequence",
    "fieldtype": "Small Text",
@@ -429,12 +548,6 @@
    "label": "Review & Closure"
   },
   {
-   "fieldname": "start_date",
-   "fieldtype": "Date",
-   "label": "Start Date",
-   "read_only": 1
-  },
-  {
    "fieldname": "section_break_cgfj",
    "fieldtype": "Section Break",
    "label": "Compliance Details"
@@ -458,40 +571,57 @@
    "fieldname": "restart_work_date",
    "fieldtype": "Date",
    "label": "Restart Work Date",
+   "mandatory_depends_on": "eval:doc.restart_work_date",
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.exception_reason",
    "fieldname": "exception_reason",
    "fieldtype": "Small Text",
    "label": "Exception Reason / Justification",
-   "depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.exception_reason"
+   "mandatory_depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.exception_reason"
   },
   {
+   "depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.revised_target_date",
    "fieldname": "revised_target_date",
    "fieldtype": "Date",
    "label": "Revised Extension Date",
-   "depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.revised_target_date"
+   "mandatory_depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.revised_target_date"
   },
   {
+   "depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.exception_attachment",
    "fieldname": "exception_attachment",
    "fieldtype": "Attach",
    "label": "Exception Authority Proof",
-   "depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.exception_attachment"
+   "mandatory_depends_on": "eval:doc.status==\"Exception Requested\" || doc.status==\"Exception Approved\" || doc.exception_attachment"
   },
   {
+   "depends_on": "eval:doc.status==\"Exception Approved\" || doc.exception_approved_by",
    "fieldname": "exception_approved_by",
    "fieldtype": "Link",
    "label": "Exception Approved By",
+   "mandatory_depends_on": "eval:doc.status==\"Exception Approved\" || doc.exception_approved_by",
    "options": "User",
-   "read_only": 1,
-   "depends_on": "eval:doc.status==\"Exception Approved\" || doc.exception_approved_by"
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_qyel",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "section_break_xncy",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "column_break_xgdu",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
+ "link_display_mode": "Search",
  "links": [],
- "make_attachments_public": 0,
- "modified": "2026-11-13 11:15:08.736623",
+ "modified": "2026-12-11 13:43:11.777367",
  "modified_by": "Administrator",
  "module": "Sahayog Group",
  "name": "Compliance Request",
@@ -518,7 +648,7 @@
    "print": 1,
    "read": 1,
    "report": 1,
-   "role": "Compliance Master Admin",
+   "role": "Compliance Master",
    "share": 1,
    "write": 1
   },
@@ -554,7 +684,7 @@
    "print": 1,
    "read": 1,
    "report": 1,
-   "role": "Compliance Department Head",
+   "role": "Department Head",
    "write": 1
   },
   {
@@ -612,7 +742,7 @@
   {
    "permlevel": 1,
    "read": 1,
-   "role": "Compliance Master Admin",
+   "role": "Compliance Master",
    "write": 1
   },
   {
@@ -630,7 +760,7 @@
   {
    "permlevel": 1,
    "read": 1,
-   "role": "Compliance Department Head",
+   "role": "Department Head",
    "write": 1
   },
   {
@@ -682,7 +812,7 @@
   {
    "permlevel": 2,
    "read": 1,
-   "role": "Compliance Master Admin",
+   "role": "Compliance Master",
    "write": 1
   },
   {
@@ -700,7 +830,7 @@
   {
    "permlevel": 2,
    "read": 1,
-   "role": "Compliance Department Head",
+   "role": "Department Head",
    "write": 1
   },
   {

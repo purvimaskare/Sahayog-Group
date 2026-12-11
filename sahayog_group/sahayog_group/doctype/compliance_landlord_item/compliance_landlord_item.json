@@ -168,7 +168,8 @@
    "label": "Sahayog Savings A/c No",
    "length": 15,
    "read_only": 1,
-   "reqd": 0
+   "reqd": 0,
+   "mandatory_depends_on": "eval:doc.payment_mode=='Sahayog Savings Account'"
   },
   {
    "fieldname": "col_payment",
@@ -182,7 +183,8 @@
    "fieldtype": "Data",
    "label": "Bank Name",
    "read_only": 1,
-   "reqd": 0
+   "reqd": 0,
+   "mandatory_depends_on": "eval:doc.payment_mode=='External Bank - NEFT'"
   },
   {
    "depends_on": "eval:doc.payment_mode=='External Bank - NEFT'",
@@ -191,7 +193,8 @@
    "fieldtype": "Data",
    "label": "Bank Account No",
    "read_only": 1,
-   "reqd": 0
+   "reqd": 0,
+   "mandatory_depends_on": "eval:doc.payment_mode=='External Bank - NEFT'"
   },
   {
    "depends_on": "eval:doc.payment_mode=='External Bank - NEFT'",
@@ -201,7 +204,8 @@
    "label": "IFSC Code",
    "length": 11,
    "read_only": 1,
-   "reqd": 0
+   "reqd": 0,
+   "mandatory_depends_on": "eval:doc.payment_mode=='External Bank - NEFT'"
   },
   {
    "fieldname": "sec_tax",
@@ -225,7 +229,8 @@
    "fieldtype": "Percent",
    "label": "TDS Rate (%)",
    "read_only": 0,
-   "reqd": 0
+   "reqd": 0,
+   "mandatory_depends_on": "eval:doc.tds_applicable==1"
   },
   {
    "fieldname": "col_tax",
@@ -248,7 +253,8 @@
    "label": "Landlord GSTIN",
    "length": 15,
    "read_only": 0,
-   "reqd": 0
+   "reqd": 0,
+   "mandatory_depends_on": "eval:doc.gst_applicable==1"
   },
   {
    "description": "Linked Landlord Supplier record.",

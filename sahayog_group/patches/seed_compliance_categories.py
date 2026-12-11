@@ -1,32 +1,29 @@
 import frappe
 
-def execute():
-    """Seed standard BRD Compliance Categories including Rent & Lease."""
-    categories = [
-        {"category": "Hospital / Establishment Licences", "description": "Applicable hospital/clinical establishment registration, local permissions and renewal requirements."},
-        {"category": "Fire and Building Safety", "description": "Fire safety approval/NOC, occupancy-related documents, lift inspection where applicable."},
-        {"category": "Biomedical Waste / Environment", "description": "Applicable biomedical waste authorisation, waste collection agreement, manifests and related records."},
-        {"category": "Pharmacy / Laboratory / Special Services", "description": "Pharmacy licence, laboratory or blood bank permissions and service-specific approvals where applicable."},
-        {"category": "Professional Registrations", "description": "Doctor, nurse and other regulated professional registrations; credential validity."},
-        {"category": "HR / Labour / Workplace", "description": "Applicable employment registrations, statutory filings, workplace or staff-related compliance."},
-        {"category": "Finance / Tax", "description": "GST returns and registrations, TDS or other applicable filings, statutory payments and insurance."},
-        {"category": "Contracts / Agreements", "description": "Doctor agreements, consultant contracts, vendor MOUs, outsourced agencies, leases, service agreements."},
-        {"category": "Critical Services / Supplies", "description": "Medical gas/oxygen arrangements, biomedical waste collection, critical equipment maintenance and other material service dependencies."},
-        {"category": "IT / Digital Continuity", "description": "Domain renewal, DNS, website hosting, SSL/TLS certificates, essential software subscriptions and backups."},
-        {"category": "Insurance / Risk Transfer", "description": "Applicable hospital, property, professional indemnity, equipment or other insurance policies."},
-        {"category": "Project / Pre-Opening Approvals", "description": "Construction-related approvals, occupancy/readiness approvals, service-specific licences, equipment and facility inspections."},
-        {"category": "Rent & Lease", "description": "Property leases, land agreements, rental commitments and premise tenure renewals."},
-        {"category": "Other / Organisation-Specific", "description": "Any additional obligation approved by the Master Administrator and validated by the compliance owner."}
-    ]
+STANDARD_CATEGORIES = [
+    {"category": "Rent & Lease", "description": "Compliance related to rental agreements, lease deeds, renewals, and property occupancy terms."},
+    {"category": "Licence", "description": "Compliance related to statutory, municipal, operational, and business licences and their renewals."},
+    {"category": "Vehicle", "description": "Compliance related to vehicle registration, insurance, PUC, permits, and fitness certificates."},
+    {"category": "GST", "description": "Compliance related to GST registration, periodic returns, filings, and tax reconciliations."},
+    {"category": "Doctor License", "description": "Compliance related to doctor registrations, medical council licences, and clinical practice renewals."},
+    {"category": "Fire Safety", "description": "Compliance related to fire safety NOC, building occupancy approvals, and lift inspections."},
+    {"category": "Biomedical Waste", "description": "Compliance related to biomedical waste authorisation, collection agreements, and disposal manifests."},
+    {"category": "Pharmacy", "description": "Compliance related to pharmacy licences, laboratory permissions, and blood bank approvals."},
+    {"category": "HR & Labour", "description": "Compliance related to employment registrations, statutory labour filings, and workplace rules."},
+    {"category": "IT & Digital", "description": "Compliance related to domain renewals, SSL/TLS certificates, software licences, and data backups."},
+    {"category": "Insurance", "description": "Compliance related to hospital, property, equipment, and professional indemnity insurance policies."},
+]
 
-    for cat in categories:
-        if not frappe.db.exists("Compliance Category", cat["category"]):
-            doc = frappe.get_doc({
+
+def execute():
+    """Seed the 11 standard short Compliance Categories."""
+    for cat in STANDARD_CATEGORIES:
+        if not frappe.db.exists("Compliance Category", {"category": cat["category"]}):
+            frappe.get_doc({
                 "doctype": "Compliance Category",
                 "category": cat["category"],
                 "description": cat["description"],
-                "is_active": 1
-            })
-            doc.insert(ignore_permissions=True)
+                "is_active": 1,
+            }).insert(ignore_permissions=True)
 
     frappe.db.commit()

@@ -88,7 +88,7 @@ frappe.ui.form.on("Compliance Request", {
 			if (["Draft", "Upcoming", "Action Required"].includes(s)) simple("Start Work", true);
 			if (s === "In Progress") simple("Submit Application");
 			if (s === "Application Submitted") simple("Mark Awaiting Authority");
-			if (working.includes(s) || ["Blocked / At Risk", "Overdue", "Upcoming", "Action Required"].includes(s)) {
+			if (working.includes(s) || ["Blocked / At Risk", "Overdue", "Upcoming", "Action Required", "Exception Approved"].includes(s)) {
 				asking("Request Exception", [
 					{ fieldname: "reason", fieldtype: "Small Text", label: __("Exception Justification / Reason"), reqd: 1 },
 					{ fieldname: "revised_date", fieldtype: "Date", label: __("Revised Extension Date"), reqd: 1 },
@@ -102,7 +102,8 @@ frappe.ui.form.on("Compliance Request", {
 					{ fieldname: "next_action", fieldtype: "Small Text", label: __("Next Action (mitigation plan)"), reqd: 1 },
 				]);
 			}
-			if (s === "Blocked / At Risk") simple("Resume Work", true);
+			if (["Blocked / At Risk", "Exception Approved", "Overdue"].includes(s)) simple("Resume Work", true);
+			if (s === "Exception Approved") simple("Request Closure");
 		}
 
 		if (is_reviewer && s === "Completion Submitted") {
@@ -110,7 +111,7 @@ frappe.ui.form.on("Compliance Request", {
 			asking("Reject", [{ fieldname: "reason", fieldtype: "Small Text", label: __("Rejection Reason"), reqd: 1 }]);
 		}
 
-		const is_admin = frappe.user_roles.includes("Compliance Master Admin") || frappe.user_roles.includes("System Manager");
+		const is_admin = frappe.user_roles.includes("Compliance Master") || frappe.user_roles.includes("System Manager");
 		if ((is_manager || is_admin || d.unit_head === user) && s === "Exception Requested") {
 			add("Approve Exception", () => frappe.confirm(__("Are you sure you want to approve this exception and extend the deadline?"), () => call("run_action", { action: "Approve Exception" })), true);
 			asking("Reject Exception", [{ fieldname: "reason", fieldtype: "Small Text", label: __("Rejection Reason"), reqd: 1 }]);

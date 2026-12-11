@@ -53,7 +53,7 @@ frappe.pages["rent-invoice-portal"].on_page_load = function (wrapper) {
 
 	const is_reviewer = () =>
 		frappe.user_roles.includes("System Manager") ||
-		frappe.user_roles.includes("Compliance Master Admin") ||
+		frappe.user_roles.includes("Compliance Master") ||
 		frappe.user_roles.includes("Compliance Checker");
 
 	const status_badge = (st) => {

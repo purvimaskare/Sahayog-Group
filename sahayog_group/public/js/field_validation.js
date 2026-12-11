@@ -12,8 +12,6 @@ const SYJ_LANDLORD_FIELDS = {
 
 const SYJ_RULES = {
 	Compliance: {
-		compliance_name: "letters",
-		issuing_authority: "letters",
 		sol_id: "digits",
 		branch_name: "letters",
 	},

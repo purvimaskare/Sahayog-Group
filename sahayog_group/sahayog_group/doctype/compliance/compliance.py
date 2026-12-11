@@ -9,20 +9,25 @@ from sahayog_group.sahayog_group.rent_increment_helper import generate_rent_incr
 from sahayog_group.sahayog_group.rent_landlord_validation import validate_landlords, sync_landlord_suppliers
 
 
+# Single source of truth for the mutually-exclusive Compliance "types".
+# Must stay in sync with COMPLIANCE_TYPE_MAP in compliance.js.
+COMPLIANCE_TYPE_FLAGS = {
+    "is_rent": {"category": "Rent & Lease", "obligation_type": "Agreement"},
+    "is_doctor": {"category": "Professional Registrations", "obligation_type": "Agreement"},
+    "is_vehicle": {"category": "Vehicle Compliance", "obligation_type": "Licence"},
+    "is_insurance": {"category": "Insurance / Risk Transfer", "obligation_type": "Agreement"},
+}
+
+TYPE_MANAGED_OBLIGATION_TYPES = {"Agreement", "Licence"}
+
+
 class Compliance(Document):
     def validate(self):
         self.compliance_name = (self.compliance_name or getattr(self, "compliance", None) or "").strip()
-        target_company = (
-            "Sahayog Multistate Credit Co-op Society Pvt Ltd."
-            if self.is_rent
-            else "Sahayog Super Multispecialty Hospital"
-        )
-        if frappe.db.exists("Company", target_company):
-            self.company = target_company
-        if self.is_rent:
-            self.category = "Rent & Lease"
-            if not self.obligation_type:
-                self.obligation_type = "Agreement"
+        self.validate_type_flags()
+        self.apply_type_defaults()
+        self.apply_company()
+        self.validate_type_details()
         self.fill_department_head()
         self.validate_assignments()
         self.validate_duplicate()
@@ -34,6 +39,52 @@ class Compliance(Document):
 
     def on_update(self):
         create_initial_request_if_needed(self)
+
+    def get_active_compliance_types(self):
+        return [flag for flag in COMPLIANCE_TYPE_FLAGS if self.get(flag)]
+
+    def validate_type_flags(self):
+        """Only one of Rent / Doctor / Vehicle may be selected (BRD: single obligation type)."""
+        active = self.get_active_compliance_types()
+        if len(active) > 1:
+            frappe.throw(
+                _("Only one of Is Rent & Lease, Is Doctor / Consultant, Is Vehicle or Is Insurance can be selected."),
+                title=_("Compliance Type"),
+            )
+
+    def apply_type_defaults(self):
+        """Server-side mirror of the form logic so API / imports stay consistent."""
+        for flag in self.get_active_compliance_types():
+            config = COMPLIANCE_TYPE_FLAGS[flag]
+            self.category = config["category"]
+            if not self.obligation_type or self.obligation_type in TYPE_MANAGED_OBLIGATION_TYPES:
+                self.obligation_type = config["obligation_type"]
+
+    def apply_company(self):
+        target_company = (
+            "Sahayog Multistate Credit Co-op Society Pvt Ltd."
+            if self.is_rent
+            else "Sahayog Super Multispecialty Hospital"
+        )
+        if frappe.db.exists("Company", target_company):
+            self.company = target_company
+
+    def validate_type_details(self):
+        if self.is_doctor and not (self.doctor_name or "").strip():
+            frappe.throw(
+                _("Doctor name is required when Is Doctor / Consultant is selected."),
+                title=_("Doctor Details"),
+            )
+        if self.is_doctor and not (self.get("agreement_status") or "").strip():
+            frappe.throw(
+                _("Agreement Status is required when Is Doctor / Consultant is selected."),
+                title=_("Agreement Status"),
+            )
+        if self.is_vehicle and not (self.vehicle_registration_no or "").strip():
+            frappe.throw(
+                _("Registration No. is required when Is Vehicle is selected."),
+                title=_("Vehicle Details"),
+            )
 
     def calculate_period_duration(self):
         if self.start_date and self.end_date:
@@ -64,22 +115,25 @@ class Compliance(Document):
                 return
         self.append("assignments", {"role": "Department Head", "user": head, "name1": full_name})
 
-    def get_assignment_user(self, role):
-        for row in self.get("assignments") or []:
-            if row.role == role:
-                return row.user
-        return None
+    def get_assignment_user(self, role, occurrence=0):
+        # Role is a Link to Role doctype (is_compliance roles). "Compliance User"
+        # is used twice: first row = Responsible Person, second = Backup Owner.
+        matches = [row.user for row in (self.get("assignments") or []) if row.role == role and row.user]
+        return matches[occurrence] if occurrence < len(matches) else None
 
     def validate_assignments(self):
-        seen_roles = set()
+        # Most roles may appear once; Compliance User appears twice
+        # (Responsible Person first, Backup Owner second).
+        max_count = {"Compliance User": 2}
+        role_counts = {}
         for idx, row in enumerate(self.get("assignments") or [], 1):
             if not row.role:
                 frappe.throw(_("Row {0}: Role is required in Assignments.").format(idx), title=_("Assignments"))
             if not row.user:
                 frappe.throw(_("Row {0}: User is required in Assignments.").format(idx), title=_("Assignments"))
-            if row.role in seen_roles:
+            role_counts[row.role] = role_counts.get(row.role, 0) + 1
+            if role_counts[row.role] > max_count.get(row.role, 1):
                 frappe.throw(_("Role {0} is added more than once in Assignments.").format(frappe.bold(row.role)), title=_("Assignments"))
-            seen_roles.add(row.role)
 
     def validate_duplicate(self):
         """Same Compliance Name is allowed for a different Department / Project / Company, not for the same combination."""
@@ -98,8 +152,8 @@ class Compliance(Document):
 
     def validate_maker_checker(self):
         """Critical compliance: Reviewer must be a different person from the Responsible Person (BRD section 8)."""
-        responsible = self.get_assignment_user("Responsible Person")
-        reviewer = self.get_assignment_user("Reviewer")
+        responsible = self.get_assignment_user("Compliance User")
+        reviewer = self.get_assignment_user("Compliance Checker")
         if self.risk_tier == "Critical" and reviewer and reviewer == responsible:
             frappe.throw(
                 _("For Risk Tier Critical the Reviewer must be a different person from the Responsible Person."),
@@ -186,13 +240,11 @@ def auto_create_compliance_requests_for_doc(doc):
 
 
 def create_request(compliance_doc, start_date, due_date, previous_record=None):
-    def get_role_user(role):
+    def get_role_user(role, occurrence=0):
         if hasattr(compliance_doc, "get_assignment_user"):
-            return compliance_doc.get_assignment_user(role)
-        for row in compliance_doc.get("assignments") or []:
-            if row.get("role") == role:
-                return row.get("user")
-        return None
+            return compliance_doc.get_assignment_user(role, occurrence)
+        matches = [row.get("user") for row in (compliance_doc.get("assignments") or []) if row.get("role") == role and row.get("user")]
+        return matches[occurrence] if occurrence < len(matches) else None
 
     req = frappe.get_doc({
         "doctype": "Compliance Request",
@@ -202,18 +254,33 @@ def create_request(compliance_doc, start_date, due_date, previous_record=None):
         "department": compliance_doc.department,
         "company": compliance_doc.company,
         "risk_tier": compliance_doc.risk_tier,
-        "responsible_person": get_role_user("Responsible Person"),
-        "backup_owner": get_role_user("Backup Owner"),
-        "reviewer": get_role_user("Reviewer"),
+        "responsible_person": get_role_user("Compliance User", 0),
+        "backup_owner": get_role_user("Compliance User", 1),
+        "reviewer": get_role_user("Compliance Checker"),
         "department_head": get_role_user("Department Head"),
-        "unit_head": get_role_user("Unit Head"),
-        "central_compliance_owner": get_role_user("Central Compliance Owner"),
+        "unit_head": get_role_user("Compliance Facility Head"),
+        "central_compliance_owner": get_role_user("Compliance Coordinator"),
         "due_date": due_date,
         "original_due_date": due_date,
         "validity_end": compliance_doc.end_date,
         "status": "Upcoming",
         "previous_record": previous_record,
     })
+    if compliance_doc.get("is_doctor"):
+        req.doctor_name = compliance_doc.doctor_name
+        req.agreement_status = compliance_doc.agreement_status
+        req.reg_validity = compliance_doc.reg_validity
+        req.medical_council_reg_no = compliance_doc.medical_council_reg_no
+        req.mci_state_council = compliance_doc.mci_state_council
+        req.is_mci = compliance_doc.is_mci
+        req.date_of_joining = compliance_doc.date_of_joining
+        req.doctor_designation = compliance_doc.doctor_designation
+        req.association_type = compliance_doc.association_type
+        req.speciality_department = compliance_doc.speciality_department
+        req.indemnity_status = compliance_doc.indemnity_status
+        req.indemnity_amount = compliance_doc.indemnity_amount
+        req.indemnity_start_date = compliance_doc.indemnity_start_date
+        req.indemnity_end_date = compliance_doc.indemnity_end_date
     req.flags.ignore_permissions = True
     req.insert()
     return req
@@ -274,7 +341,7 @@ def get_requests_html(compliance_name=None):
         return f"<span class='indicator-pill {color}'>{st}</span>"
 
     rows_html = []
-    resp_user = doc.get_assignment_user("Responsible Person") or "-"
+    resp_user = doc.get_assignment_user("Compliance User") or "-"
 
     if requests:
         for r in requests:
@@ -474,6 +541,49 @@ def cost_center_query(doctype, txt, searchfield, start, page_len, filters):
         .limit(page_len)
     )
 
+    return query.run(as_list=True)
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def user_role_query(doctype, txt, searchfield, start, page_len, filters):
+    """Enabled Users who have the given Role (Assignment Item.user filter).
+
+    The assigned User in an Assignment row must hold that row's Role, e.g.
+    Role = "Department Head" -> only users with the Department Head role,
+    Role = "Compliance User" -> only users with the Compliance User role.
+    """
+    if isinstance(filters, str):
+        try:
+            filters = json.loads(filters)
+        except Exception:
+            filters = {}
+    role = (filters or {}).get("role")
+    if not role:
+        return []
+
+    User = DocType("User")
+    HasRole = DocType("Has Role")
+    query = (
+        frappe.qb.from_(User)
+        .join(HasRole)
+        .on(
+            (HasRole.parent == User.name)
+            & (HasRole.parenttype == "User")
+            & (HasRole.role == role)
+        )
+        .select(User.name, Coalesce(User.full_name, "").as_("full_name"))
+        .where(User.enabled == 1)
+    )
+
+    if txt:
+        query = query.where(
+            User.name.like(f"%{txt}%")
+            | User.full_name.like(f"%{txt}%")
+            | User.email.like(f"%{txt}%")
+        )
+
+    query = query.orderby(User.full_name).offset(start).limit(page_len)
     return query.run(as_list=True)
 
 

@@ -11,14 +11,14 @@
   "name1"
  ],
  "fields": [
-  {
-   "fieldname": "role",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "label": "Role",
-   "options": "Responsible Person\nBackup Owner\nReviewer\nDepartment Head\nUnit Head\nCentral Compliance Owner",
-   "reqd": 1
-  },
+   {
+    "fieldname": "role",
+    "fieldtype": "Link",
+    "in_list_view": 1,
+    "label": "Role",
+    "options": "Role",
+    "reqd": 1
+   },
   {
    "fieldname": "user",
    "fieldtype": "Link",
